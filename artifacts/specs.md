@@ -27,6 +27,12 @@ Status: implemented, not yet verified on the iPhone 11. Terms are defined in
 - Light and dark variants follow the system setting. The slice must stand out clearly in both, with
   a contrast of at least 3:1 against the dial.
 
+### Credit
+
+- "built with 🫶 by chris", with "chris" linking to https://chris-hoffmann.ch.
+- A footer in portrait; in landscape a sidebar on the right with the text reading bottom to top.
+- Its background contrasts with the page: dark in light mode, light in dark mode.
+
 ## Setting the Timer
 
 - Only the handle can be dragged. It sits on the rim at the slice's edge and rests at north when the dial is
