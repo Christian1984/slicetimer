@@ -3,6 +3,9 @@ import { minutesAt } from './drag';
 const SLICE_RADIUS = 82;
 const NOTCH_START = 87;
 const NUMBER_RADIUS = 108;
+/** Keeps the message clear of the handle outside it and the pulse inside it. */
+const MESSAGE_RADIUS = 60;
+const PULSE_RADIUS = 52;
 const SEGMENT_MINUTES = 5;
 const SEGMENT_ROUNDING = 3;
 const SEGMENT_INSET = SEGMENT_ROUNDING + 0.8;
@@ -13,7 +16,8 @@ export interface DialView {
   minutes: number;
   /** Shown in the centre while dragging. */
   selectedMinutes: number | null;
-  expired: boolean;
+  /** Swings around the pulse once the timer has expired. */
+  expiryMessage: string | null;
 }
 
 function pointAt(minutes: number, radius: number): string {
@@ -42,6 +46,12 @@ function segmentPath(index: number): string {
   return `M${tip}L${start}A${outer} ${outer} 0 0 1 ${end}Z`;
 }
 
+/** Starts at south, so that the middle of the path is at north. */
+function messageCirclePath(): string {
+  const r = MESSAGE_RADIUS;
+  return `M0 ${r}A${r} ${r} 0 0 1 0 ${-r}A${r} ${r} 0 0 1 0 ${r}`;
+}
+
 function notches(): string {
   return Array.from({ length: 60 }, (_, minute) => {
     const large = minute % 5 === 0;
@@ -65,19 +75,24 @@ function segments(): string {
 export class Dial {
   readonly handle: SVGGElement;
   private readonly sector: SVGPathElement;
+  private readonly message: SVGTextPathElement;
   private readonly selection: SVGGElement;
   private readonly selectionText: SVGTextElement;
 
   constructor(private readonly svg: SVGSVGElement) {
     svg.innerHTML = `
-      <defs><clipPath id="slice-clip"><path class="sector"/></clipPath></defs>
+      <defs>
+        <clipPath id="slice-clip"><path class="sector"/></clipPath>
+        <path id="message-circle" d="${messageCirclePath()}"/>
+      </defs>
       <circle class="face" r="99"/>
       ${notches()}${numbers()}
       <g clip-path="url(#slice-clip)">
         <circle class="pith" r="${SLICE_RADIUS}"/>
         <g class="segments" stroke-width="${SEGMENT_ROUNDING * 2}">${segments()}</g>
       </g>
-      <circle class="pulse" r="${SLICE_RADIUS}"/>
+      <circle class="pulse" r="${PULSE_RADIUS}"/>
+      <text class="message"><textPath href="#message-circle" startOffset="50%"></textPath></text>
       <g class="selection" visibility="hidden">
         <circle r="31"/><text dy="0.35em"></text>
       </g>
@@ -88,16 +103,18 @@ export class Dial {
       </g>`;
     this.handle = svg.querySelector('.handle')!;
     this.sector = svg.querySelector('.sector')!;
+    this.message = svg.querySelector('.message textPath')!;
     this.selection = svg.querySelector('.selection')!;
     this.selectionText = svg.querySelector('.selection text')!;
   }
 
-  render({ minutes, selectedMinutes, expired }: DialView): void {
+  render({ minutes, selectedMinutes, expiryMessage }: DialView): void {
     this.sector.setAttribute('d', sectorPath(minutes));
     this.handle.setAttribute('transform', `rotate(${minutes * 6})`);
     this.selection.setAttribute('visibility', selectedMinutes === null ? 'hidden' : 'visible');
     this.selectionText.textContent = selectedMinutes === null ? '' : String(selectedMinutes);
-    this.svg.classList.toggle('expired', expired);
+    if (this.message.textContent !== (expiryMessage ?? '')) this.message.textContent = expiryMessage;
+    this.svg.classList.toggle('expired', expiryMessage !== null);
   }
 
   /** The dial position under the pointer, or null too close to the centre to tell. */

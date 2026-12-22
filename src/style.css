@@ -154,6 +154,28 @@ body {
   }
 }
 
+.message {
+  display: none;
+  fill: var(--leaf);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+/* Swings instead of circling, so the text stays mostly upright and readable. */
+.expired .message {
+  display: block;
+  animation: swing 12s ease-in-out infinite alternate;
+}
+
+@keyframes swing {
+  from {
+    transform: rotate(50deg);
+  }
+  to {
+    transform: rotate(-50deg);
+  }
+}
+
 .selection circle {
   fill: var(--face);
 }
@@ -282,7 +304,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .expired .pulse {
+  .expired .pulse,
+  .expired .message {
     animation: none;
   }
 

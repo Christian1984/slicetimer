@@ -3,19 +3,20 @@ export const MAX_MINUTES = 60;
 
 export type Timer =
   | { status: 'idle' }
-  | { status: 'running'; endsAt: number }
-  | { status: 'expired'; endsAt: number };
+  | { status: 'running'; endsAt: number; setMinutes: number }
+  | { status: 'expired'; endsAt: number; setMinutes: number };
 
 export const IDLE: Timer = { status: 'idle' };
 
 /** Setting zero minutes cancels, so it yields an idle timer rather than an expired one. */
 export function setTimer(minutes: number, now: number): Timer {
-  return minutes > 0 ? { status: 'running', endsAt: now + minutes * MINUTE_MS } : IDLE;
+  if (minutes <= 0) return IDLE;
+  return { status: 'running', endsAt: now + minutes * MINUTE_MS, setMinutes: minutes };
 }
 
 export function advance(timer: Timer, now: number): Timer {
   return timer.status === 'running' && now >= timer.endsAt
-    ? { status: 'expired', endsAt: timer.endsAt }
+    ? { ...timer, status: 'expired' }
     : timer;
 }
 
@@ -34,8 +35,17 @@ export function expiredInView(endsAt: number, visibleSince: number | null): bool
   return visibleSince !== null && endsAt >= visibleSince;
 }
 
+export function serializeTimer(timer: Timer): string | null {
+  if (timer.status === 'idle') return null;
+  return JSON.stringify({ endsAt: timer.endsAt, setMinutes: timer.setMinutes });
+}
+
 export function restoreTimer(stored: string | null, now: number): Timer {
-  const endsAt = stored === null ? NaN : Number(stored);
-  const plausible = endsAt > 0 && endsAt <= now + MAX_MINUTES * MINUTE_MS;
-  return plausible ? advance({ status: 'running', endsAt }, now) : IDLE;
+  try {
+    const { endsAt, setMinutes } = JSON.parse(stored ?? '{}');
+    const plausible = endsAt > 0 && endsAt <= now + MAX_MINUTES * MINUTE_MS && setMinutes > 0;
+    return plausible ? advance({ status: 'running', endsAt, setMinutes }, now) : IDLE;
+  } catch {
+    return IDLE;
+  }
 }

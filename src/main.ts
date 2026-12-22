@@ -1,6 +1,7 @@
 import '@fontsource/familjen-grotesk/latin-600.css';
 import { registerSW } from 'virtual:pwa-register';
 import './style.css';
+import { breakMessage, deservesBreak, parsePick, pickFor } from './breakMessage';
 import { playChime, unlockChime } from './chime';
 import { Dial } from './dial';
 import { HandleDrag } from './handle';
@@ -14,12 +15,14 @@ import {
   needsScreen,
   remainingMinutes,
   restoreTimer,
+  serializeTimer,
   setTimer,
   type Timer,
 } from './timer';
 import { ScreenWakeLock } from './wakeLock';
 
-const STORAGE_KEY = 'slicetimer.endsAt';
+const TIMER_KEY = 'slicetimer.timer';
+const PICK_KEY = 'slicetimer.breakMessage';
 const TICK_MS = 250;
 const VIBRATION_PATTERN = [300, 150, 300];
 
@@ -37,13 +40,14 @@ const dial = new Dial(document.querySelector<SVGSVGElement>('#dial')!);
 const mutedToast = new MutedToast(document.querySelector<HTMLElement>('#muted-toast')!, messages);
 const wakeLock = new ScreenWakeLock((blocked) => screenWarning.toggleAttribute('hidden', !blocked));
 
-let timer: Timer = restoreTimer(load(STORAGE_KEY), Date.now());
+let timer: Timer = restoreTimer(load(TIMER_KEY), Date.now());
 let visibleSince = document.visibilityState === 'visible' ? Date.now() : null;
+let pick = parsePick(load(PICK_KEY), messages);
 let ticking: number | undefined;
 
 function changeTimer(next: Timer): void {
   timer = next;
-  save(STORAGE_KEY, timer.status === 'idle' ? null : String(timer.endsAt));
+  save(TIMER_KEY, serializeTimer(timer));
   update();
 }
 
@@ -54,6 +58,16 @@ function set(minutes: number): void {
 
 function dismissExpiry(): void {
   if (timer.status === 'expired') changeTimer(IDLE);
+}
+
+/** The break message for the expired timer, or null if it was too short for one. */
+function currentBreakMessage(): string | null {
+  if (timer.status !== 'expired' || !deservesBreak(timer.setMinutes)) return null;
+  if (pick?.endsAt !== timer.endsAt) {
+    pick = pickFor(timer.endsAt, pick, messages);
+    save(PICK_KEY, JSON.stringify(pick));
+  }
+  return breakMessage(pick, messages);
 }
 
 function signalExpiry(endsAt: number): void {
@@ -82,10 +96,12 @@ function update(): void {
 function render(now: number): void {
   const remaining = remainingMinutes(timer, now);
   const wholeMinutes = Math.ceil(remaining);
+  const expired = timer.status === 'expired';
+  const suggestion = currentBreakMessage();
   dial.render({
     minutes: handle.target ?? remaining,
     selectedMinutes: handle.active ? (handle.target ?? wholeMinutes) : null,
-    expired: timer.status === 'expired',
+    expiryMessage: expired ? (suggestion ?? messages.timeIsUp) : null,
   });
 
   minutesInput.value = String(wholeMinutes);
@@ -94,7 +110,7 @@ function render(now: number): void {
     'aria-valuetext',
     timer.status === 'running' ? describeMinutes(messages, wholeMinutes) : messages.notRunning,
   );
-  const announced = timer.status === 'expired' ? messages.timeIsUp : '';
+  const announced = expired ? [messages.timeIsUp, suggestion].filter(Boolean).join(' ') : '';
   if (announcement.textContent !== announced) announcement.textContent = announced;
 }
 

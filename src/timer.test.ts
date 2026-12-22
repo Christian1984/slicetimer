@@ -7,6 +7,7 @@ import {
   needsScreen,
   remainingMinutes,
   restoreTimer,
+  serializeTimer,
   setTimer,
 } from './timer';
 
@@ -46,15 +47,21 @@ describe('expiredInView', () => {
 });
 
 describe('restoreTimer', () => {
+  const stored = serializeTimer(setTimer(25, NOW));
+
   it('resumes a running timer', () => {
-    expect(restoreTimer(String(NOW + MINUTE_MS), NOW)).toEqual({ status: 'running', endsAt: NOW + MINUTE_MS });
+    expect(restoreTimer(stored, NOW + MINUTE_MS)).toEqual(setTimer(25, NOW));
   });
 
   it('shows a timer that ran out in the meantime as expired', () => {
-    expect(restoreTimer(String(NOW - 1), NOW).status).toBe('expired');
+    expect(restoreTimer(stored, NOW + 25 * MINUTE_MS)).toMatchObject({ status: 'expired', setMinutes: 25 });
   });
 
-  it.each([null, '', 'garbage', String(NOW + 61 * MINUTE_MS)])('ignores %j', (stored) => {
-    expect(restoreTimer(stored, NOW)).toEqual(IDLE);
+  it('ignores an end time further away than the dial allows', () => {
+    expect(restoreTimer(stored, NOW - 60 * MINUTE_MS)).toEqual(IDLE);
+  });
+
+  it.each([null, '', 'garbage', 'null', '{}'])('ignores %j', (invalid) => {
+    expect(restoreTimer(invalid, NOW)).toEqual(IDLE);
   });
 });

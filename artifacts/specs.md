@@ -56,6 +56,34 @@ Status: implemented, not yet verified on the iPhone 11. Terms are defined in
 - If the timer expired while the app was hidden or closed, reopening it shows the pulse without the chime.
 - The chime respects silent mode.
 
+### Expiry Message
+
+- On expiry, a message appears on a circle inside the notches, around the pulse. It appears and disappears together with
+  the pulse, including when reopening the app after expiry. Cancelling a timer shows no message.
+- Timers set to 15 minutes or more show a short praise followed by a break suggestion, e.g.
+  "Well done! Take a walk." Shorter ones are probably the break itself and only show "Time's up!".
+- Praise and suggestion are picked at random and independently, never the same one twice in a row. The
+  message stays the same until dismissed.
+- The text swings back and forth between 50 degrees either side of the top, 12 seconds each way, slowing
+  down at the turning points. It starts on the right, so the praise is read first.
+- The pulse is a disc in the middle of the dial, so the text sits on the calm dial face and stays readable.
+  Text and handle never overlap.
+- With reduced motion, the text stands still, centred at the top.
+- Screen readers announce "Time's up!", followed by praise and suggestion if there are any.
+- Translated by meaning into all four languages, with informal address. Praise and suggestion together have
+  at most 55 characters, so they fit the circle.
+
+| Praise         | Suggestion              |
+|----------------|-------------------------|
+| Good job!      | Get some water.         |
+| Well done!     | Get yourself a coffee.  |
+| Nice work!     | Take a walk.            |
+| You did it!    | Go meditate.            |
+| Great focus!   | Stretch a little.       |
+|                | Get some fresh air.     |
+|                | Rest your eyes.         |
+|                | Have a healthy snack.   |
+
 ### Muted Device Toast
 
 - On iPhone and iPad, a popover toast appears whenever a timer starts:
@@ -96,6 +124,11 @@ Status: implemented, not yet verified on the iPhone 11. Terms are defined in
 
 - No alarm while the app is in the background or the screen is locked.
 - No vibration on iPhone, so a muted iPhone gets only the visual signal.
+
+## Future Improvements
+
+- Fine-tune the swing speed of the expiry message on the phone.
+- Expand the lists of praise and break suggestions.
 
 ## To Verify on the iPhone 11
 
