@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>SliceTimer</title>
+    <meta name="description" content="A visual countdown timer." />
+    <meta name="theme-color" content="#dfe9e0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c2a1f" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body>
+    <main class="app">
+      <h1 class="visually-hidden">SliceTimer</h1>
+      <input id="minutes" class="minutes-input" type="range" min="0" max="60" step="1" value="0" />
+      <svg id="dial" class="dial" viewBox="-120 -120 240 240" aria-hidden="true"></svg>
+      <svg id="screen-warning" class="screen-warning" viewBox="0 0 24 24" role="img" hidden>
+        <title></title>
+        <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+        <path d="M3 4 21 20" />
+      </svg>
+      <p id="announcement" class="visually-hidden" role="status"></p>
+    </main>
+    <div id="muted-toast" class="toast" popover="manual">
+      <p></p>
+      <button type="button"></button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

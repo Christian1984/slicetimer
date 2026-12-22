@@ -1,64 +1,98 @@
-# Time Timer: Project Description
+# SliceTimer: Project Description
 
-A minimal visual countdown timer for pomodoro-style focus sessions. Remaining time is shown as a red
-"pizza slice" on a 60-minute dial that shrinks until it is gone.
+A minimal visual countdown timer for focus sessions. Remaining time is shown as an orange slice on a
+60-minute dial that shrinks until it is gone.
 
-Status: draft, to be refined in a grill-with-docs session.
+Status: implemented, not yet verified on the iPhone 11. Terms are defined in
+[`GLOSSARY.md`](../GLOSSARY.md).
 
-## Requirements
+## Scope
 
-### Dial
+- One timer at a time, up to 60 minutes.
+- Not included: pause, work/break cycles, presets, session counting, history.
 
-- Full circle representing 60 minutes, with 0 at north.
-- Values increase clockwise (15 at east, 30 at south, 45 at west).
-- A notch every minute; every fifth minute has a larger notch and a number.
-- The red slice spans from 0 clockwise to the current value.
+## Dial
 
-### Interaction
+- Full circle representing 60 minutes, with 0 at north and values increasing clockwise.
+- A notch every minute; every fifth notch is larger and numbered.
+- The slice spans from north clockwise to the remaining time and shrinks smoothly.
+- No numeric readout, except the selected minutes in the centre while dragging.
+- Portrait and landscape, with the dial centred and as large as fits.
 
-- The slice is set by dragging, with mouse or finger.
-- There is no start button: whenever the dragged value is > 0, the countdown starts immediately.
-- As time passes, the slice's edge moves back counter-clockwise towards 0.
+## Look
 
-### Platform
+- Own design with an orange slice, not a copy of the Time Timer product. This includes numerals, handle,
+  colours and app icon.
+- The slice looks like a cut orange: twelve segments of five minutes each, on leaf green.
+- Light and dark variants follow the system setting. The slice must stand out clearly in both, with
+  a contrast of at least 3:1 against the dial.
 
-- Installable PWA.
-- Holds a screen wake lock via the Screen Wake Lock API to keep the display lit.
+## Setting the Timer
 
-## Proposed Stack
+- Only the handle can be dragged. It sits on the rim at the slice's edge and rests at north when the dial is
+  empty. Its touch area is larger than its visible size.
+- Values snap to whole minutes.
+- The drag stops at both ends: clockwise past north holds at 60, counter-clockwise past north holds at 0.
+- There is no start button. Releasing the handle at a value above 0 starts the timer.
+- The handle also works with arrow keys and is exposed to screen readers as a slider.
 
-Proposed, not yet confirmed.
+### Changing a Running Timer
 
-| Concern      | Choice                             | Why                                                       |
-|--------------|------------------------------------|-----------------------------------------------------------|
-| Language     | TypeScript                         | Type safety for the angle and time calculations           |
-| UI           | No framework                       | One screen and very little state                          |
-| Build        | Vite                               | Fast dev server, static output                            |
-| PWA          | `vite-plugin-pwa`                  | Generates the manifest and service worker                 |
-| Dial         | SVG                                | Scales to any screen, stylable with CSS                   |
-| Input        | Pointer Events                     | One code path for mouse and touch                         |
-| Tests        | Vitest                             | Covers the angle and countdown logic                      |
+- The timer keeps running while the handle is held and is replaced only on release.
+- Releasing less than half a minute from where the handle was grabbed, or an interrupted drag, leaves the
+  timer unchanged.
+- Releasing at 0 cancels the timer, without any expiry signal.
 
-## Technical Constraints
+## Expiry
 
-- Browsers throttle timers in background tabs, so remaining time must be derived from a stored end
-  timestamp rather than by counting ticks.
-- The browser releases the wake lock when the page is hidden; it must be requested again when the page
-  becomes visible.
-- Wake lock and service workers need a secure context (HTTPS or localhost). Wake lock requests can also be
-  refused, e.g. on low battery, and the timer must keep working without it.
-- A web app without a push server cannot reliably raise an alarm while in the background or on a locked screen.
+- One gentle chime of 2-3 seconds, plus vibration where supported.
+- The dial pulses until touched anywhere. Dragging the handle ends the pulse and sets a new timer in one motion.
+- If the timer expired while the app was hidden or closed, reopening it shows the pulse without the chime.
+- The chime respects silent mode.
 
-## Open Questions
+### Muted Device Toast
 
-1. Does the countdown run during a drag, or start on release?
-2. Do dragged values snap to whole minutes?
-3. North is both 0 and 60: how is a full 60 minutes set, and what happens when dragging past north?
-4. Can dragging start anywhere on the dial, or only at the slice's edge?
-5. What happens at 0: sound, vibration, visual cue, or nothing?
-6. Is the wake lock held only while counting down, or whenever the app is open?
-7. Does dragging back to 0 cancel silently? Is there a pause?
-8. Is remaining time also shown as digits?
-9. Does a running timer survive a reload or app restart?
-10. Are pomodoro cycles (work/break) in scope, or only a single countdown?
-11. Which devices and browsers are targeted, and where is the app hosted?
+- On iPhone and iPad, a popover toast appears whenever a timer starts:
+  "If your device is muted, SliceTimer will not ring when time is up!"
+- It fades after about 5 seconds and never blocks the timer. "Don't show again" turns it off permanently.
+- It is worded conditionally because web apps cannot detect silent mode on iOS.
+
+## Wake Lock
+
+- Held while a timer runs and for one minute after expiry, or until the pulse is dismissed.
+- Requested again when the app becomes visible, because the browser releases it when the page is hidden.
+- If it is refused (e.g. Low Power Mode), the timer keeps running and a small icon shows that the screen may
+  turn off.
+
+## Platform
+
+- Installable PWA that works offline.
+- Current versions of iOS Safari, Android Chrome and the main desktop browsers; phone and tablet first.
+- Must run on an iPhone 11 with iOS 18.4 or later, the first version where wake lock works in Home Screen apps.
+- A running timer survives reload and restart by storing its end timestamp locally. Remaining time is always
+  derived from that timestamp, never from counting ticks.
+- Updates install silently and take effect the next time the app is opened, never during a running timer.
+- English, German, French and Spanish, following the device language, with English as the fallback.
+
+## Stack
+
+| Concern | Choice            |
+|---------|-------------------|
+| Code    | TypeScript, no UI framework |
+| Build   | Vite, pnpm        |
+| PWA     | `vite-plugin-pwa` |
+| Dial    | SVG               |
+| Input   | Pointer Events    |
+| Tests   | Vitest            |
+| Hosting | GitHub Pages via GitHub Actions, public repo `slicetimer` |
+
+## Known Limitations
+
+- No alarm while the app is in the background or the screen is locked.
+- No vibration on iPhone, so a muted iPhone gets only the visual signal.
+
+## To Verify on the iPhone 11
+
+- Wake lock in the installed app, including after leaving and returning.
+- The chime plays at expiry when not muted, and stays silent when muted.
+- The toast, handle and dial are usable in both orientations.
