@@ -12,4 +12,4 @@ pnpm test
 pnpm build
 ```
 
-Pushes to `main` are deployed to GitHub Pages. In the repository settings, set the Pages source to "GitHub Actions" once.
+Pushes to `master` are deployed to GitHub Pages. In the repository settings, set the Pages source to "GitHub Actions" once.
