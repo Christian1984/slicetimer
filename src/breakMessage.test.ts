@@ -6,8 +6,8 @@ const en = messagesFor('en');
 
 describe('deservesBreak', () => {
   it('starts at 15 minutes', () => {
-    expect(deservesBreak(14)).toBe(false);
-    expect(deservesBreak(15)).toBe(true);
+    expect(deservesBreak(15 * 60 - 1)).toBe(false);
+    expect(deservesBreak(15 * 60)).toBe(true);
   });
 });
 

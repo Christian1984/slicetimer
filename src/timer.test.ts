@@ -1,39 +1,39 @@
 import { describe, expect, it } from 'vitest';
+import { RANGES } from './range';
 import {
   IDLE,
-  MINUTE_MS,
   advance,
   expiredInView,
   needsScreen,
-  remainingMinutes,
+  remainingSeconds,
   restoreTimer,
   serializeTimer,
   setTimer,
 } from './timer';
 
 const NOW = 1_800_000_000_000;
+const [five, , sixty, twoHours] = RANGES;
 
 describe('timer', () => {
   it('counts down from the end time', () => {
-    const timer = setTimer(25, NOW);
-    expect(remainingMinutes(timer, NOW + 30_000)).toBe(24.5);
+    expect(remainingSeconds(setTimer(1500, sixty, NOW), NOW + 30_000)).toBe(1470);
   });
 
   it('is cancelled, not expired, when set to zero', () => {
-    expect(setTimer(0, NOW)).toEqual(IDLE);
+    expect(setTimer(0, sixty, NOW)).toEqual(IDLE);
   });
 
   it('expires exactly at its end time', () => {
-    const timer = setTimer(1, NOW);
-    expect(advance(timer, NOW + MINUTE_MS - 1).status).toBe('running');
-    expect(advance(timer, NOW + MINUTE_MS).status).toBe('expired');
+    const timer = setTimer(60, five, NOW);
+    expect(advance(timer, NOW + 59_999).status).toBe('running');
+    expect(advance(timer, NOW + 60_000).status).toBe('expired');
   });
 
   it('needs the screen until one minute after expiry', () => {
-    const expired = advance(setTimer(1, NOW), NOW + MINUTE_MS);
-    expect(needsScreen(setTimer(1, NOW), NOW)).toBe(true);
-    expect(needsScreen(expired, NOW + 2 * MINUTE_MS - 1)).toBe(true);
-    expect(needsScreen(expired, NOW + 2 * MINUTE_MS)).toBe(false);
+    const expired = advance(setTimer(60, five, NOW), NOW + 60_000);
+    expect(needsScreen(setTimer(60, five, NOW), NOW)).toBe(true);
+    expect(needsScreen(expired, NOW + 119_999)).toBe(true);
+    expect(needsScreen(expired, NOW + 120_000)).toBe(false);
     expect(needsScreen(IDLE, NOW)).toBe(false);
   });
 });
@@ -47,21 +47,22 @@ describe('expiredInView', () => {
 });
 
 describe('restoreTimer', () => {
-  const stored = serializeTimer(setTimer(25, NOW));
+  const timer = setTimer(7200, twoHours, NOW);
+  const stored = serializeTimer(timer);
 
-  it('resumes a running timer', () => {
-    expect(restoreTimer(stored, NOW + MINUTE_MS)).toEqual(setTimer(25, NOW));
+  it('resumes a running timer with its range', () => {
+    expect(restoreTimer(stored, NOW + 60_000)).toEqual(timer);
   });
 
   it('shows a timer that ran out in the meantime as expired', () => {
-    expect(restoreTimer(stored, NOW + 25 * MINUTE_MS)).toMatchObject({ status: 'expired', setMinutes: 25 });
+    expect(restoreTimer(stored, NOW + 7_200_000)).toMatchObject({ status: 'expired', setSeconds: 7200 });
   });
 
-  it('ignores an end time further away than the dial allows', () => {
-    expect(restoreTimer(stored, NOW - 60 * MINUTE_MS)).toEqual(IDLE);
+  it('ignores an end time further away than the range allows', () => {
+    expect(restoreTimer(stored, NOW - 60_000)).toEqual(IDLE);
   });
 
-  it.each([null, '', 'garbage', 'null', '{}'])('ignores %j', (invalid) => {
+  it.each([null, '', 'garbage', 'null', '{}', `{"endsAt":${NOW},"setMinutes":25}`])('ignores %j', (invalid) => {
     expect(restoreTimer(invalid, NOW)).toEqual(IDLE);
   });
 });

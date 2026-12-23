@@ -2,7 +2,7 @@ import type { Messages } from './i18n';
 import { load, save } from './storage';
 
 const DISMISSED_KEY = 'slicetimer.mutedToastDismissed';
-const VISIBLE_MS = 5000;
+const VISIBLE_MS = 10_000;
 
 function isAppleTouchDevice(): boolean {
   // iPads identify as Macs, but no Mac has a touchscreen.

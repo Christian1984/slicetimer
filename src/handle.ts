@@ -1,11 +1,13 @@
 import type { Dial } from './dial';
 import { Drag } from './drag';
+import type { Range } from './range';
 
 interface HandleOptions {
   dial: Dial;
-  currentMinutes: () => number;
+  range: () => Range;
+  currentSeconds: () => number;
   onChange: () => void;
-  onSet: (minutes: number) => void;
+  onSet: (seconds: number) => void;
 }
 
 /** Turns pointer input on the handle into a selected value, which is only set on release. */
@@ -33,17 +35,17 @@ export class HandleDrag {
 
   private grab(event: PointerEvent): void {
     if (this.drag || event.button !== 0) return;
-    const pointer = this.options.dial.pointerMinutes(event);
+    const pointer = this.options.dial.pointerTurn(event);
     if (pointer === null) return;
     this.options.dial.handle.setPointerCapture(event.pointerId);
     this.pointerId = event.pointerId;
-    this.drag = new Drag(this.options.currentMinutes(), pointer);
+    this.drag = new Drag(this.options.range(), this.options.currentSeconds(), pointer);
     this.options.onChange();
   }
 
   private move(event: PointerEvent): void {
     if (!this.drag || event.pointerId !== this.pointerId) return;
-    const pointer = this.options.dial.pointerMinutes(event);
+    const pointer = this.options.dial.pointerTurn(event);
     if (pointer === null) return;
     this.drag.moveTo(pointer);
     this.options.onChange();

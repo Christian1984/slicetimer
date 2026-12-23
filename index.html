@@ -13,8 +13,17 @@
   <body>
     <main class="app">
       <h1 class="visually-hidden">SliceTimer</h1>
-      <input id="minutes" class="minutes-input" type="range" min="0" max="60" step="1" value="0" />
-      <svg id="dial" class="dial" viewBox="-120 -120 240 240" aria-hidden="true"></svg>
+      <section id="start" class="start" hidden>
+        <h2></h2>
+        <div class="choices"></div>
+      </section>
+      <button id="continue" class="continue" type="button" hidden></button>
+      <div id="dial-view" class="dial-view" hidden>
+        <input id="time" class="time-input" type="range" min="0" value="0" />
+        <svg id="dial" class="dial" viewBox="-120 -120 240 240" aria-hidden="true"></svg>
+        <button id="change-dial" class="change-dial" type="button"></button>
+        <button id="dismiss" class="dismiss" type="button" hidden></button>
+      </div>
       <svg id="screen-warning" class="screen-warning" viewBox="0 0 24 24" role="img" hidden>
         <title></title>
         <rect x="7" y="2.5" width="10" height="19" rx="2.5" />

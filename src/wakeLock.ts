@@ -25,6 +25,14 @@ export class ScreenWakeLock {
     }
   }
 
+  /**
+   * Must be called from a tap. iOS only remembers its permission if a wake lock is requested
+   * right then, and starting a timer by dragging does not count as a tap.
+   */
+  authorize(): void {
+    if (!this.sentinel && !this.requesting) void this.request();
+  }
+
   refresh(): void {
     if (this.wanted && !this.sentinel && !this.requesting && document.visibilityState === 'visible') {
       void this.request();

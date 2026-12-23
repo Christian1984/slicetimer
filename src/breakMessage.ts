@@ -1,7 +1,7 @@
 import type { Messages } from './i18n';
 
 /** Shorter timers are probably the break itself, so a break suggestion would make no sense. */
-const BREAK_AFTER_MINUTES = 15;
+const BREAK_AFTER_SECONDS = 15 * 60;
 
 /** The texts chosen for one expiry, by index so they survive a language change. */
 export interface Pick {
@@ -10,8 +10,8 @@ export interface Pick {
   suggestion: number;
 }
 
-export function deservesBreak(setMinutes: number): boolean {
-  return setMinutes >= BREAK_AFTER_MINUTES;
+export function deservesBreak(setSeconds: number): boolean {
+  return setSeconds >= BREAK_AFTER_SECONDS;
 }
 
 function randomIndexExcept(excluded: number | undefined, count: number, random: () => number): number {

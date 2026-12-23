@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { describeMinutes, messagesFor, resolveLanguage } from './i18n';
+import { describeDuration, describeTimeLeft, resolveLanguage } from './i18n';
 
 it.each([
   ['de-AT', 'de'],
@@ -11,7 +11,9 @@ it.each([
   expect(resolveLanguage(device)).toBe(expected);
 });
 
-it('uses the singular for one minute', () => {
-  expect(describeMinutes(messagesFor('de'), 1)).toBe('Noch 1 Minute');
-  expect(describeMinutes(messagesFor('de'), 5)).toBe('Noch 5 Minuten');
+it('describes minutes and seconds', () => {
+  expect(describeDuration('de', 1800)).toBe('30 Minuten');
+  expect(describeDuration('de', 60)).toBe('1 Minute');
+  expect(describeDuration('en', 150)).toBe('2 minutes 30 seconds');
+  expect(describeTimeLeft('de', 50)).toBe('Noch 50 Sekunden');
 });

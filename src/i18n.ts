@@ -19,7 +19,9 @@ const en = {
     'Rest your eyes.',
     'Have a healthy snack.',
   ],
-  minutesLeft: { one: '1 minute left', other: '{n} minutes left' },
+  dials: 'Dial',
+  continue: 'Continue',
+  timeLeft: '{time} left',
   mutedWarning: 'If your device is muted, SliceTimer will not ring when time is up!',
   dontShowAgain: "Don't show again",
   screenMayTurnOff: 'The screen may turn off while the timer is running',
@@ -48,7 +50,9 @@ const de: Messages = {
     'Gönn deinen Augen eine Pause.',
     'Iss einen gesunden Snack.',
   ],
-  minutesLeft: { one: 'Noch 1 Minute', other: 'Noch {n} Minuten' },
+  dials: 'Ziffernblatt',
+  continue: 'Fortsetzen',
+  timeLeft: 'Noch {time}',
   mutedWarning: 'Wenn dein Gerät stummgeschaltet ist, klingelt SliceTimer nicht, wenn die Zeit um ist!',
   dontShowAgain: 'Nicht mehr anzeigen',
   screenMayTurnOff: 'Der Bildschirm kann sich ausschalten, während der Timer läuft',
@@ -75,7 +79,9 @@ const fr: Messages = {
     'Repose tes yeux.',
     'Mange un en-cas sain.',
   ],
-  minutesLeft: { one: '1 minute restante', other: '{n} minutes restantes' },
+  dials: 'Cadran',
+  continue: 'Continuer',
+  timeLeft: 'Temps restant : {time}',
   mutedWarning: 'Si ton appareil est en mode silencieux, SliceTimer ne sonnera pas à la fin du temps !',
   dontShowAgain: 'Ne plus afficher',
   screenMayTurnOff: "L'écran peut s'éteindre pendant le minuteur",
@@ -102,7 +108,9 @@ const es: Messages = {
     'Descansa la vista.',
     'Come algo sano.',
   ],
-  minutesLeft: { one: 'Queda 1 minuto', other: 'Quedan {n} minutos' },
+  dials: 'Esfera',
+  continue: 'Continuar',
+  timeLeft: 'Tiempo restante: {time}',
   mutedWarning: 'Si tu dispositivo está en silencio, SliceTimer no sonará cuando se acabe el tiempo.',
   dontShowAgain: 'No volver a mostrar',
   screenMayTurnOff: 'La pantalla puede apagarse mientras el temporizador está en marcha',
@@ -119,7 +127,14 @@ export function messagesFor(language: string): Messages {
   return translations[language] ?? en;
 }
 
-export function describeMinutes(messages: Messages, minutes: number): string {
-  if (minutes === 1) return messages.minutesLeft.one;
-  return messages.minutesLeft.other.replace('{n}', String(minutes));
+export function describeDuration(language: string, seconds: number): string {
+  const format = (value: number, unit: string) =>
+    new Intl.NumberFormat(language, { style: 'unit', unit, unitDisplay: 'long' }).format(value);
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return [minutes && format(minutes, 'minute'), rest && format(rest, 'second')].filter(Boolean).join(' ');
+}
+
+export function describeTimeLeft(language: string, seconds: number): string {
+  return messagesFor(language).timeLeft.replace('{time}', describeDuration(language, seconds));
 }

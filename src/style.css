@@ -99,6 +99,105 @@ body {
   }
 }
 
+[hidden] {
+  display: none !important;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+.start {
+  --preview-size: min(38vw, 27vh);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.5rem;
+  height: 100%;
+}
+
+.start h2 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 1rem;
+}
+
+.choices button {
+  display: grid;
+  justify-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem;
+  border-radius: 0.75rem;
+  font-size: 1.0625rem;
+}
+
+.choices svg {
+  width: var(--preview-size);
+  height: var(--preview-size);
+}
+
+.choices button:active svg {
+  transform: scale(0.96);
+}
+
+@media (orientation: landscape) {
+  .start {
+    --preview-size: min(19vw, 50vh);
+  }
+
+  .choices {
+    grid-template-columns: repeat(4, auto);
+  }
+}
+
+.continue {
+  position: absolute;
+  inset: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  padding: 1rem 2.25rem;
+  border-radius: 2rem;
+  background: var(--leaf);
+  color: var(--ground);
+  font-size: 1.5rem;
+}
+
+.dial-view {
+  height: 100%;
+}
+
+.change-dial {
+  position: absolute;
+  top: max(0.25rem, env(safe-area-inset-top));
+  left: max(0.5rem, env(safe-area-inset-left));
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.dismiss {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
 .dial {
   display: block;
   width: 100%;
@@ -186,6 +285,18 @@ body {
   text-anchor: middle;
 }
 
+.selection[data-length='3'] text {
+  font-size: 30px;
+}
+
+.selection[data-length='4'] text {
+  font-size: 26px;
+}
+
+.selection[data-length='5'] text {
+  font-size: 21px;
+}
+
 .handle {
   cursor: grab;
   touch-action: none;
@@ -213,7 +324,7 @@ body {
 }
 
 /* Covers the dial so screen readers find it by touch, while pointers go through to the handle. */
-.minutes-input {
+.time-input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -223,7 +334,7 @@ body {
   pointer-events: none;
 }
 
-.minutes-input:focus-visible + .dial .handle-focus {
+.time-input:focus-visible + .dial .handle-focus {
   visibility: visible;
 }
 
@@ -236,10 +347,6 @@ body {
   stroke: var(--leaf);
   stroke-width: 1.8;
   stroke-linecap: round;
-}
-
-.screen-warning[hidden] {
-  display: none;
 }
 
 .toast {
@@ -276,13 +383,8 @@ body {
 .toast button {
   min-height: 2.75rem;
   padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   text-decoration: underline;
   text-underline-offset: 0.2em;
-  cursor: pointer;
 }
 
 /* The dial fills the height in landscape, so the toast moves into the space beside it. */

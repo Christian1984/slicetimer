@@ -3,17 +3,18 @@ import { registerSW } from 'virtual:pwa-register';
 import './style.css';
 import { breakMessage, deservesBreak, parsePick, pickFor } from './breakMessage';
 import { playChime, unlockChime } from './chime';
-import { Dial } from './dial';
+import { Dial, dialPreview } from './dial';
 import { HandleDrag } from './handle';
-import { describeMinutes, messagesFor, resolveLanguage } from './i18n';
+import { describeDuration, describeTimeLeft, messagesFor, resolveLanguage } from './i18n';
 import { MutedToast } from './mutedToast';
+import { RANGES, ceilToStep, rangeSeconds, type Range } from './range';
 import { load, save } from './storage';
 import {
   IDLE,
   advance,
   expiredInView,
   needsScreen,
-  remainingMinutes,
+  remainingSeconds,
   restoreTimer,
   serializeTimer,
   setTimer,
@@ -30,20 +31,49 @@ const language = resolveLanguage(navigator.language);
 const messages = messagesFor(language);
 document.documentElement.lang = language;
 
-const minutesInput = document.querySelector<HTMLInputElement>('#minutes')!;
-const announcement = document.querySelector<HTMLElement>('#announcement')!;
-const screenWarning = document.querySelector<SVGElement>('#screen-warning')!;
-minutesInput.setAttribute('aria-label', messages.timerLabel);
+function element<T extends Element>(selector: string): T {
+  return document.querySelector<T>(selector)!;
+}
+
+const startScreen = element<HTMLElement>('#start');
+const continueButton = element<HTMLButtonElement>('#continue');
+const dialView = element<HTMLElement>('#dial-view');
+const timeInput = element<HTMLInputElement>('#time');
+const changeDialButton = element<HTMLButtonElement>('#change-dial');
+const dismissButton = element<HTMLButtonElement>('#dismiss');
+const announcement = element<HTMLElement>('#announcement');
+const screenWarning = element<SVGElement>('#screen-warning');
+
+startScreen.querySelector('h2')!.textContent = messages.dials;
+continueButton.textContent = messages.continue;
+timeInput.setAttribute('aria-label', messages.timerLabel);
+changeDialButton.textContent = messages.dials;
+dismissButton.setAttribute('aria-label', messages.continue);
 screenWarning.querySelector('title')!.textContent = messages.screenMayTurnOff;
 
-const dial = new Dial(document.querySelector<SVGSVGElement>('#dial')!);
-const mutedToast = new MutedToast(document.querySelector<HTMLElement>('#muted-toast')!, messages);
+const dial = new Dial(element<SVGSVGElement>('#dial'));
+const mutedToast = new MutedToast(element<HTMLElement>('#muted-toast'), messages);
 const wakeLock = new ScreenWakeLock((blocked) => screenWarning.toggleAttribute('hidden', !blocked));
 
 let timer: Timer = restoreTimer(load(TIMER_KEY), Date.now());
+/** The dial opened by a tap. Null on the start screen, and until the first tap after opening the app. */
+let openedRange: Range | null = null;
 let visibleSince = document.visibilityState === 'visible' ? Date.now() : null;
 let pick = parsePick(load(PICK_KEY), messages);
 let ticking: number | undefined;
+
+function currentRange(): Range {
+  if (openedRange) return openedRange;
+  return timer.status === 'idle' ? RANGES[0] : timer.range;
+}
+
+/** Only call this from a tap: it is what makes iOS allow the chime and the wake lock. */
+function openDial(range: Range): void {
+  openedRange = range;
+  wakeLock.authorize();
+  update();
+  timeInput.focus({ preventScroll: true });
+}
 
 function changeTimer(next: Timer): void {
   timer = next;
@@ -51,18 +81,19 @@ function changeTimer(next: Timer): void {
   update();
 }
 
-function set(minutes: number): void {
-  changeTimer(setTimer(minutes, Date.now()));
+function set(seconds: number): void {
+  changeTimer(setTimer(seconds, currentRange(), Date.now()));
   if (timer.status === 'running') mutedToast.show();
 }
 
+/** Before the first tap, the dismiss button takes over, because this also reacts to drags. */
 function dismissExpiry(): void {
-  if (timer.status === 'expired') changeTimer(IDLE);
+  if (timer.status === 'expired' && openedRange) changeTimer(IDLE);
 }
 
 /** The break message for the expired timer, or null if it was too short for one. */
 function currentBreakMessage(): string | null {
-  if (timer.status !== 'expired' || !deservesBreak(timer.setMinutes)) return null;
+  if (timer.status !== 'expired' || !deservesBreak(timer.setSeconds)) return null;
   if (pick?.endsAt !== timer.endsAt) {
     pick = pickFor(timer.endsAt, pick, messages);
     save(PICK_KEY, JSON.stringify(pick));
@@ -71,7 +102,7 @@ function currentBreakMessage(): string | null {
 }
 
 function signalExpiry(endsAt: number): void {
-  if (!expiredInView(endsAt, visibleSince)) return;
+  if (!openedRange || !expiredInView(endsAt, visibleSince)) return;
   void playChime();
   navigator.vibrate?.(VIBRATION_PATTERN);
 }
@@ -82,9 +113,9 @@ function update(): void {
   timer = advance(timer, now);
   if (timer.status === 'expired' && previous.status === 'running') signalExpiry(timer.endsAt);
 
-  const screenNeeded = needsScreen(timer, now);
-  wakeLock.setWanted(screenNeeded);
-  if (screenNeeded) {
+  const active = needsScreen(timer, now);
+  wakeLock.setWanted(active && openedRange !== null);
+  if (active) {
     ticking ??= window.setInterval(update, TICK_MS);
   } else {
     clearInterval(ticking);
@@ -94,30 +125,58 @@ function update(): void {
 }
 
 function render(now: number): void {
-  const remaining = remainingMinutes(timer, now);
-  const wholeMinutes = Math.ceil(remaining);
   const expired = timer.status === 'expired';
+  startScreen.hidden = openedRange !== null || timer.status !== 'idle';
+  continueButton.hidden = openedRange !== null || timer.status !== 'running';
+  dialView.hidden = openedRange === null && !expired;
+  changeDialButton.hidden = timer.status !== 'idle';
+  dismissButton.hidden = openedRange !== null || !expired;
+
+  const range = currentRange();
+  const remaining = remainingSeconds(timer, now);
+  const remainingStep = ceilToStep(remaining, range);
   const suggestion = currentBreakMessage();
   dial.render({
-    minutes: handle.target ?? remaining,
-    selectedMinutes: handle.active ? (handle.target ?? wholeMinutes) : null,
+    range,
+    seconds: handle.target ?? remaining,
+    selectedSeconds: handle.active ? (handle.target ?? remainingStep) : null,
     expiryMessage: expired ? (suggestion ?? messages.timeIsUp) : null,
   });
 
-  minutesInput.value = String(wholeMinutes);
+  timeInput.max = String(rangeSeconds(range));
+  timeInput.step = String(range.stepSeconds);
+  timeInput.value = String(remainingStep);
   setAttributeIfChanged(
-    minutesInput,
+    timeInput,
     'aria-valuetext',
-    timer.status === 'running' ? describeMinutes(messages, wholeMinutes) : messages.notRunning,
+    timer.status === 'running' ? describeTimeLeft(language, remainingStep) : messages.notRunning,
   );
   const announced = expired ? [messages.timeIsUp, suggestion].filter(Boolean).join(' ') : '';
   if (announcement.textContent !== announced) announcement.textContent = announced;
 }
 
 /** Screen readers may re-read an attribute on every write, even if it stays the same. */
-function setAttributeIfChanged(element: Element, name: string, value: string): void {
-  if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+function setAttributeIfChanged(target: Element, name: string, value: string): void {
+  if (target.getAttribute(name) !== value) target.setAttribute(name, value);
 }
+
+for (const range of RANGES) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.innerHTML = `${dialPreview(range)}<span>${describeDuration(language, rangeSeconds(range))}</span>`;
+  button.addEventListener('click', () => openDial(range));
+  startScreen.querySelector('.choices')!.append(button);
+}
+
+continueButton.addEventListener('click', () => openDial(currentRange()));
+dismissButton.addEventListener('click', () => {
+  wakeLock.authorize();
+  changeTimer(IDLE);
+});
+changeDialButton.addEventListener('click', () => {
+  openedRange = null;
+  update();
+});
 
 // Capture phase: the pulse must end before the handle reacts to the same touch.
 document.addEventListener('pointerdown', dismissExpiry, { capture: true });
@@ -125,14 +184,15 @@ document.addEventListener('keydown', dismissExpiry, { capture: true });
 
 const handle = new HandleDrag({
   dial,
-  currentMinutes: () => remainingMinutes(timer, Date.now()),
+  range: currentRange,
+  currentSeconds: () => remainingSeconds(timer, Date.now()),
   onChange: () => render(Date.now()),
   onSet: set,
 });
 
-minutesInput.addEventListener('input', () => set(minutesInput.valueAsNumber));
+timeInput.addEventListener('input', () => set(timeInput.valueAsNumber));
 
-for (const gesture of ['pointerup', 'touchend', 'keydown']) {
+for (const gesture of ['pointerup', 'touchend', 'click', 'keydown']) {
   document.addEventListener(gesture, () => {
     unlockChime();
     wakeLock.refresh();
